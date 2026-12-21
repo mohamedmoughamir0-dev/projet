@@ -1,0 +1,16 @@
+# Infrastructure pour le développement : docker compose up -d
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: ebank-keycloak
+    # start-dev : HTTP, base interne ; le realm "ebank" est réimporté depuis le fichier à chaque recréation du conteneur
+    command: start-dev --import-realm --http-port=8080
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      # 8180 sur le PC (8080 est deja utilise) -> 8080 dans le conteneur
+      - "8180:8080"
+    volumes:
+      - ./keycloak/ebank-realm.json:/opt/keycloak/data/import/ebank-realm.json:ro
+    restart: unless-stopped

@@ -1,0 +1,72 @@
+<div class="card">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-list-check"></i> Demandes de crédit (conseiller)
+    @if (loadingService.isLoading()) {
+      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    }
+  </div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-auto">
+        <label class="form-label" for="status">Statut</label>
+        <select id="status" class="form-select" [(ngModel)]="statusFilter">
+          <option value="">Tous</option>
+          <option value="EN_ATTENTE">En attente</option>
+          <option value="ACCEPTEE">Acceptée</option>
+          <option value="REFUSEE">Refusée</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="from">Déposée du</label>
+        <input id="from" type="date" class="form-control" [(ngModel)]="from">
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="to">au</label>
+        <input id="to" type="date" class="form-control" [(ngModel)]="to">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary me-2" (click)="load()"><i class="bi bi-funnel"></i> Filtrer</button>
+        <button class="btn btn-outline-secondary" (click)="resetFilters()">Réinitialiser</button>
+      </div>
+    </div>
+
+    @if (info()) { <div class="alert alert-success py-2">{{ info() }}</div> }
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr><th>Référence</th><th>Client</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Déposée le</th><th>Statut</th><th>Décision</th></tr>
+      </thead>
+      <tbody>
+        @for (r of requests(); track r.id) {
+          <tr>
+            <td><code>{{ r.reference }}</code></td>
+            <td>{{ r.customerUsername }} <small class="text-muted">(#{{ r.customerId }})</small></td>
+            <td>{{ r.amount | number: '1.0-2' }} DH</td>
+            <td>{{ r.durationMonths }} mois</td>
+            <td>
+              @if (r.channel === 'TELEGRAM') { <i class="bi bi-telegram text-primary"></i> Telegram }
+              @else { <i class="bi bi-window"></i> Angular }
+            </td>
+            <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td><span class="badge" [class]="badges[r.status]">{{ labels[r.status] }}</span></td>
+            <td style="min-width: 320px">
+              @if (r.status === 'EN_ATTENTE') {
+                <div class="input-group input-group-sm">
+                  <input type="text" class="form-control" placeholder="Motif" [(ngModel)]="reasons[r.reference]">
+                  <button class="btn btn-success" (click)="decide(r, 'ACCEPTEE')">Accepter</button>
+                  <button class="btn btn-danger" (click)="decide(r, 'REFUSEE')">Refuser</button>
+                </div>
+              } @else {
+                {{ r.decisionReason }}<br>
+                <small class="text-muted">par {{ r.decidedBy }} le {{ r.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="text-muted">Aucune demande.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

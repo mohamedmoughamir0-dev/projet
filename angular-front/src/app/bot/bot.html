@@ -1,0 +1,21 @@
+<div class="card">
+  <div class="card-body">
+    <input type="text" class="form-control" [(ngModel)]="query" (keyup.enter)="askAgentStream()"
+           style="display: inline; width: 80%">
+    <button class="btn btn-primary ms-2" style="display: inline" (click)="askAgentStream()">
+      <i class="bi bi-search"></i>
+    </button>
+    @if (loadingService.isLoading()) {
+      <div class="spinner-border text-primary ms-2 align-middle" role="status"></div>
+    }
+  </div>
+  @if (response$ | async; as resp) {
+    <div class="card-body">
+      @if (resp.type === 'ERROR') {
+        <div class="text-danger">{{ resp.content }}</div>
+      } @else if (resp.type === 'RESPONSE') {
+        <markdown [data]="resp.content"></markdown>
+      }
+    </div>
+  }
+</div>

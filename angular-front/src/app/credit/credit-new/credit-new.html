@@ -1,0 +1,43 @@
+<div class="card" style="max-width: 600px">
+  <div class="card-header"><i class="bi bi-cash-coin"></i> Nouvelle demande de crédit</div>
+  <div class="card-body">
+    @switch (step()) {
+      @case ('form') {
+        <div class="mb-3">
+          <label class="form-label" for="amount">Montant (DH)</label>
+          <input id="amount" type="number" class="form-control" [(ngModel)]="amount" min="1000" max="2000000" placeholder="ex. 50000">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="duration">Durée (mois)</label>
+          <input id="duration" type="number" class="form-control" [(ngModel)]="durationMonths" min="6" max="360" placeholder="ex. 36">
+        </div>
+        <button class="btn btn-primary" (click)="review()">Continuer</button>
+      }
+      @case ('recap') {
+        <p>Vérifiez votre demande avant de la déposer :</p>
+        <ul class="list-group mb-3">
+          <li class="list-group-item d-flex justify-content-between"><span>Montant</span><strong>{{ amount | number: '1.0-2' }} DH</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Durée</span><strong>{{ durationMonths }} mois</strong></li>
+        </ul>
+        <button class="btn btn-success me-2" (click)="confirm()" [disabled]="loadingService.isLoading()">
+          <i class="bi bi-check-lg"></i> Confirmer le dépôt
+        </button>
+        <button class="btn btn-outline-secondary" (click)="step.set('form')" [disabled]="loadingService.isLoading()">Modifier</button>
+        @if (loadingService.isLoading()) {
+          <div class="spinner-border spinner-border-sm text-primary ms-2" role="status"></div>
+        }
+      }
+      @case ('done') {
+        <div class="alert alert-success">
+          Demande enregistrée. Référence : <strong>{{ created()?.reference }}</strong><br>
+          Statut : En attente
+        </div>
+        <a class="btn btn-outline-primary me-2" routerLink="/credits/mine">Voir mes demandes</a>
+        <button class="btn btn-link" (click)="restart()">Nouvelle demande</button>
+      }
+    }
+    @if (error()) {
+      <div class="text-danger mt-3">{{ error() }}</div>
+    }
+  </div>
+</div>

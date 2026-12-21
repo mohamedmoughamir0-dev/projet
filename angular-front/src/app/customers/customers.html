@@ -1,0 +1,30 @@
+<div class="card">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-people"></i> Clients
+    @if (loadingService.isLoading()) {
+      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    }
+  </div>
+  <div class="card-body">
+    @if (customers$ | async; as state) {
+      @if (state.status === RequestStatus.ERROR) {
+        <div class="text-danger">{{ state.errorMessage }}</div>
+      } @else if (state.status === RequestStatus.SUCCESS) {
+        <table class="table table-striped">
+          <thead>
+            <tr><th>ID</th><th>Nom</th><th>Email</th></tr>
+          </thead>
+          <tbody>
+            @for (customer of state.customers; track customer.id) {
+              <tr>
+                <td>{{ customer.id }}</td>
+                <td>{{ customer.name }}</td>
+                <td>{{ customer.email }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </div>
+</div>

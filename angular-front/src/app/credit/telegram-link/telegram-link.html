@@ -1,0 +1,34 @@
+<div class="card" style="max-width: 650px">
+  <div class="card-header"><i class="bi bi-telegram"></i> Lier mon compte Telegram</div>
+  <div class="card-body">
+    @if (status(); as s) {
+      @if (s.linked) {
+        <div class="alert alert-success">
+          Compte Telegram lié{{ s.telegramUsername ? ' (@' + s.telegramUsername + ')' : '' }}
+          depuis le {{ s.linkedAt | date: 'dd/MM/yyyy HH:mm' }}.
+          Vous pouvez déposer une demande de crédit en écrivant au bot.
+        </div>
+        <button class="btn btn-outline-danger" (click)="unlink()"><i class="bi bi-link-45deg"></i> Délier</button>
+      } @else {
+        <p>Votre compte Telegram n'est pas encore lié à E-Bank.</p>
+        <ol>
+          <li>Générez un code (valable 10 minutes, utilisable une seule fois).</li>
+          <li>Envoyez la commande affichée au bot E-Bank sur Telegram.</li>
+          <li>Cliquez sur « Vérifier ».</li>
+        </ol>
+        <button class="btn btn-primary me-2" (click)="generate()"><i class="bi bi-key"></i> Générer un code</button>
+        <button class="btn btn-outline-secondary" (click)="refresh()"><i class="bi bi-arrow-clockwise"></i> Vérifier</button>
+
+        @if (code(); as c) {
+          <div class="alert alert-info mt-3">
+            Envoyez au bot : <code class="fs-5">{{ c.command }}</code><br>
+            <small>Expire à {{ c.expiresAt | date: 'HH:mm:ss' }}</small>
+          </div>
+        }
+      }
+    }
+    @if (error()) {
+      <div class="text-danger mt-3">{{ error() }}</div>
+    }
+  </div>
+</div>

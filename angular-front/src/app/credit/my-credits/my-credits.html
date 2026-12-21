@@ -1,0 +1,44 @@
+<div class="card">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-folder2-open"></i> Mes demandes de crédit
+    @if (loadingService.isLoading()) {
+      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    }
+    <button class="btn btn-sm btn-outline-secondary ms-auto" (click)="load()"><i class="bi bi-arrow-clockwise"></i></button>
+  </div>
+  <div class="card-body">
+    @if (state$ | async; as state) {
+      @if (state.status === RequestStatus.ERROR) {
+        <div class="text-danger">{{ state.errorMessage }}</div>
+      } @else if (state.requests?.length === 0) {
+        <p class="text-muted">Aucune demande pour le moment.</p>
+      } @else {
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Déposée le</th><th>Statut</th><th>Décision</th></tr>
+          </thead>
+          <tbody>
+            @for (r of state.requests; track r.id) {
+              <tr>
+                <td><code>{{ r.reference }}</code></td>
+                <td>{{ r.amount | number: '1.0-2' }} DH</td>
+                <td>{{ r.durationMonths }} mois</td>
+                <td>
+                  @if (r.channel === 'TELEGRAM') { <i class="bi bi-telegram text-primary"></i> Telegram }
+                  @else { <i class="bi bi-window"></i> Angular }
+                </td>
+                <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td><span class="badge" [class]="badges[r.status]">{{ labels[r.status] }}</span></td>
+                <td>
+                  @if (r.decidedAt) {
+                    {{ r.decisionReason }}<br><small class="text-muted">{{ r.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </div>
+</div>
