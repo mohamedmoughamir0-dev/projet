@@ -4,6 +4,7 @@ import com.example.creditservice.entities.Channel;
 import com.example.creditservice.entities.CreditRequest;
 import com.example.creditservice.entities.TelegramLink;
 import com.example.creditservice.service.CreditRequestService;
+import com.example.creditservice.service.CreditTrackingService;
 import com.example.creditservice.service.TelegramLinkService;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -25,10 +26,13 @@ public class CreditMcpTools {
 
     private final CreditRequestService creditService;
     private final TelegramLinkService linkService;
+    private final CreditTrackingService trackingService;
 
-    public CreditMcpTools(CreditRequestService creditService, TelegramLinkService linkService) {
+    public CreditMcpTools(CreditRequestService creditService, TelegramLinkService linkService,
+                          CreditTrackingService trackingService) {
         this.creditService = creditService;
         this.linkService = linkService;
+        this.trackingService = trackingService;
     }
 
     @McpTool(description = "Vérifie si le chat Telegram courant est lié à un client E-Bank. "
@@ -57,5 +61,23 @@ public class CreditMcpTools {
                 montant, dureeMois, Channel.TELEGRAM);
         return new CreditDeposit(request.getReference(), request.getStatus().name(), request.getAmount(),
                 request.getDurationMonths(), "Demande enregistrée avec la référence " + request.getReference() + ".");
+    }
+
+    // ----- Extension : suivi des demandes via Telegram -----
+
+    @McpTool(description = "Liste les demandes de crédit du client lié au chat Telegram courant, avec leur statut "
+            + "(En attente, Acceptée, Refusée), la date de dépôt, la date de décision et le motif. "
+            + "À appeler quand le client demande où en sont ses demandes.")
+    public CreditTrackingService.MyRequests consulterMesDemandes(
+            @McpToolParam(description = "Identifiant du chat Telegram (rempli automatiquement)") Long chatId) {
+        return trackingService.myRequests(chatId);
+    }
+
+    @McpTool(description = "Donne le statut d'une demande de crédit précise du client lié au chat Telegram courant, "
+            + "à partir de sa référence (ex. CR-20261227-ABC123).")
+    public CreditTrackingService.MyRequests consulterStatutDemande(
+            @McpToolParam(description = "Identifiant du chat Telegram (rempli automatiquement)") Long chatId,
+            @McpToolParam(description = "Référence de la demande, ex. CR-20261227-ABC123") String reference) {
+        return trackingService.oneRequest(chatId, reference);
     }
 }

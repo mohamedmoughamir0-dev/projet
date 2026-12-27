@@ -1,16 +1,17 @@
 <div class="card">
-  <div class="card-body">
+  <div class="card-header"><i class="bi bi-robot"></i> Assistant IA</div>
+  <div class="card-body chat-input align-items-center">
     <input type="text" class="form-control" [(ngModel)]="query" (keyup.enter)="askAgentStream()"
-           style="display: inline; width: 80%">
-    <button class="btn btn-primary ms-2" style="display: inline" (click)="askAgentStream()">
-      <i class="bi bi-search"></i>
+           placeholder="Posez une question sur les comptes, les clients…">
+    <button class="btn btn-primary" (click)="askAgentStream()">
+      <i class="bi bi-send"></i> Envoyer
     </button>
     @if (loadingService.isLoading()) {
-      <div class="spinner-border text-primary ms-2 align-middle" role="status"></div>
+      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
     }
   </div>
   @if (response$ | async; as resp) {
-    <div class="card-body">
+    <div class="card-body border-top">
       @if (resp.type === 'ERROR') {
         <div class="text-danger">{{ resp.content }}</div>
       } @else if (resp.type === 'RESPONSE') {

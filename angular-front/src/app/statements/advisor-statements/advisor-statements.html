@@ -1,0 +1,50 @@
+<div class="card">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-gear-wide-connected"></i> Relevés mensuels (Spring Batch)
+    @if (loadingService.isLoading()) { <div class="spinner-border spinner-border-sm text-primary" role="status"></div> }
+  </div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-auto">
+        <label class="form-label" for="month">Mois</label>
+        <input id="month" type="month" class="form-control" [(ngModel)]="month" (change)="load()">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary" (click)="run()" [disabled]="loadingService.isLoading()">
+          <i class="bi bi-play-fill"></i> Lancer le job pour ce mois
+        </button>
+      </div>
+    </div>
+
+    @if (lastRun(); as r) {
+      <div class="alert alert-info py-2">
+        Exécution n° {{ r.executionId }} pour {{ r.month }} : <strong>{{ r.status }}</strong> —
+        {{ r.statementsForMonth }} relevé(s) en base pour ce mois.
+        Relancez le job : ce nombre ne doit pas augmenter (un seul relevé par compte et par mois).
+      </div>
+    }
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr><th>Client</th><th>Compte</th><th>Opérations</th><th>Ouverture</th><th>Débits</th><th>Crédits</th><th>Clôture</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (s of statements(); track s.id) {
+          <tr>
+            <td>{{ s.customerId }}</td>
+            <td><code>{{ s.accountId.substring(0, 8) }}…</code></td>
+            <td>{{ s.operationsCount }}</td>
+            <td>{{ s.openingBalance | number: '1.2-2' }}</td>
+            <td class="text-danger">{{ s.totalDebit | number: '1.2-2' }}</td>
+            <td class="text-success">{{ s.totalCredit | number: '1.2-2' }}</td>
+            <td><strong>{{ s.closingBalance | number: '1.2-2' }}</strong></td>
+            <td><button class="btn btn-sm btn-outline-secondary" (click)="statementService.download(s)"><i class="bi bi-download"></i></button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="text-muted">Aucun relevé pour {{ month }}. Lancez le job.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

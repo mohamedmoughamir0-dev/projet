@@ -19,7 +19,9 @@ import java.util.Map;
  *   <li>le paramètre chatId est retiré du schéma vu par le LLM et rempli ici, en Java,
  *       avec l'identifiant réel du chat : le LLM ne peut pas agir au nom d'un autre client ;</li>
  *   <li>le dépôt n'est transmis que si le dernier message du client est une confirmation explicite.
- *       Un échange interrompu avant confirmation ne crée donc aucune demande.</li>
+ *       Un échange interrompu avant confirmation ne crée donc aucune demande ;</li>
+ *   <li>extension : les outils de suivi (consulterMesDemandes, consulterStatutDemande) ne renvoient
+ *       que les demandes du client lié à ce chat.</li>
  * </ul>
  */
 public class TelegramToolGuard implements ToolCallback {
@@ -38,11 +40,23 @@ public class TelegramToolGuard implements ToolCallback {
         this.definition = withoutChatId(delegate.getToolDefinition());
     }
 
+    /** Outils de credit-service qui agissent pour le client lié au chat Telegram (chatId injecté ici). */
+    private static final String[] TELEGRAM_TOOLS = {
+            "verifierCompteTelegram", "deposerDemandeCredit", "consulterMesDemandes", "consulterStatutDemande"};
+
     public static ToolCallback wrapIfNeeded(ToolCallback callback) {
         String name = callback.getToolDefinition().name();
         if (name.contains("deposerDemandeCredit")) return new TelegramToolGuard(callback, true);
-        if (name.contains("verifierCompteTelegram")) return new TelegramToolGuard(callback, false);
+        if (isTelegramTool(name)) return new TelegramToolGuard(callback, false);
         return callback;
+    }
+
+    /** Seuls ces outils sont proposés au LLM sur Telegram (pas « tous les comptes », « tous les clients »...). */
+    public static boolean isTelegramTool(String toolName) {
+        for (String t : TELEGRAM_TOOLS) {
+            if (toolName.contains(t)) return true;
+        }
+        return false;
     }
 
     @Override

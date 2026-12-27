@@ -38,11 +38,12 @@ public class SecurityConfig {
                         // endpoints internes (MCP, liaison Telegram) : jamais exposés à l'extérieur
                         .pathMatchers("/*/mcp", "/*/mcp/**", "/*/internal/**").denyAll()
                         .pathMatchers("/actuator/**").permitAll()
-                        // comptes, clients et chatbot généraliste : réservés au conseiller
+                        // comptes, opérations, clients, analyse temps réel et chatbot généraliste : réservés au conseiller
                         // (un client ne doit pas voir les données des autres clients)
                         .pathMatchers("/EBANK-SERVICE/**", "/ebank-service/**",
                                 "/CUSTOMER-SERVICE/**", "/customer-service/**",
-                                "/EBANK-BOT/**", "/ebank-bot/**").hasRole("CONSEILLER")
+                                "/EBANK-BOT/**", "/ebank-bot/**",
+                                "/ANALYTICS-SERVICE/**", "/analytics-service/**").hasRole("CONSEILLER")
                         // credit-service applique ses propres règles par rôle et par propriétaire
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))

@@ -8,6 +8,10 @@ import { CreditNew } from './credit/credit-new/credit-new';
 import { MyCredits } from './credit/my-credits/my-credits';
 import { TelegramLinkPage } from './credit/telegram-link/telegram-link';
 import { AdvisorRequests } from './credit/advisor-requests/advisor-requests';
+import { AdvisorDashboard } from './dashboard/advisor-dashboard/advisor-dashboard';
+import { OperationsDashboard } from './dashboard/operations-dashboard/operations-dashboard';
+import { MyStatements } from './statements/my-statements/my-statements';
+import { AdvisorStatements } from './statements/advisor-statements/advisor-statements';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -19,7 +23,11 @@ export const routes: Routes = [
   { path: 'credits/new', component: CreditNew, canActivate: [roleGuard('CLIENT')] },
   { path: 'credits/mine', component: MyCredits, canActivate: [roleGuard('CLIENT')] },
   { path: 'telegram', component: TelegramLinkPage, canActivate: [roleGuard('CLIENT')] },
+  { path: 'statements', component: MyStatements, canActivate: [roleGuard('CLIENT')] },
   // espace conseiller
   { path: 'advisor/requests', component: AdvisorRequests, canActivate: [roleGuard('CONSEILLER')] },
+  { path: 'advisor/dashboard', component: AdvisorDashboard, canActivate: [roleGuard('CONSEILLER')] },
+  { path: 'advisor/operations', component: OperationsDashboard, canActivate: [roleGuard('CONSEILLER')] },
+  { path: 'advisor/statements', component: AdvisorStatements, canActivate: [roleGuard('CONSEILLER')] },
   { path: '**', redirectTo: '' },
 ];

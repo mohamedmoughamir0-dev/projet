@@ -8,8 +8,12 @@
 | discovery-service | 8761 | Eureka |
 | gateway-service | 9999 | Point d'entrée unique, vérifie le token JWT et les rôles (comptes, clients et chatbot : CONSEILLER), CORS |
 | customer-service | 8056 | Clients (+ serveur MCP) |
-| ebank-service | 8057 | Comptes bancaires (+ serveur MCP) |
+| ebank-service | 8057 | Comptes et opérations bancaires (base H2 `~/ebank-data/accounts-db`), publie chaque opération dans Kafka (+ serveur MCP) |
+| Kafka (Docker) | 9092 | Topic `bank-operations` (Zookeeper + broker Confluent 7.3.0, comme dans le TP Kafka) |
+| analytics-service | 8060 | Kafka Streams : nombre d'opérations, totaux débits/crédits par compte et par période, flux SSE |
+| statement-service | 8061 | Relevés mensuels avec Spring Batch (base H2 `~/ebank-data/statements-db`) |
 | credit-service | 8059 | Demandes de crédit, base H2 propre (`~/ebank-data/credit-db`), serveur MCP |
+| config-service | 8888 | Configuration centralisée (Spring Cloud Config, dossier `config-repo`) |
 | ebank-bot | 8058 | Agent Spring AI (client MCP), Telegram, Discord, `/chat` |
 | Ollama | 11434 | Modèle de langage local (qwen3-vl:4b-instruct) utilisé par ebank-bot |
 | angular-front | 4200 | Interface web |
@@ -25,11 +29,13 @@ Les endpoints `/mcp` et `/internal/**` ne sont pas accessibles via la gateway.
 
 ## 1. Infrastructure : Keycloak (Docker) et Ollama
 
-### Keycloak dans Docker
+### Keycloak et Kafka dans Docker
 ```powershell
 cd D:\ebank-ms-app
 docker compose up -d
 ```
+Lance Keycloak (8180), Zookeeper et le broker Kafka (9092).
+Vérifier les messages du topic : `docker exec --interactive --tty broker kafka-console-consumer --bootstrap-server broker:9092 --topic bank-operations`
 Le realm `ebank` (`keycloak/ebank-realm.json`) est importé au démarrage du conteneur.
 Console d'administration : http://localhost:8180 (admin / admin).
 Après une modification du fichier de realm : `docker compose down` puis `docker compose up -d`.
@@ -58,7 +64,7 @@ Le `customerId` est un attribut utilisateur Keycloak, ajouté au token par un ma
 
 Dans IntelliJ, si `credit-service` n'apparaît pas dans le panneau Maven : clic droit sur `credit-service/pom.xml` → **Add as Maven Project**.
 
-Ordre de démarrage : **Docker (Keycloak) + Ollama → discovery → customer-service → ebank-service → credit-service → gateway → ebank-bot**.
+Ordre de démarrage : **Docker (Keycloak + Kafka) + Ollama → discovery → config-service → customer-service → ebank-service → credit-service → analytics-service → statement-service → gateway → ebank-bot**.
 (ebank-bot se connecte aux serveurs MCP au démarrage : credit-service doit déjà tourner.)
 
 Les tokens Telegram/Discord (et la clé OpenAI si utilisée) sont dans `ebank-bot/src/main/resources/secrets.properties`
@@ -85,6 +91,47 @@ puis http://localhost:4200 (redirection vers la page de connexion Keycloak).
 5. **Conseiller** — connecté en `conseiller` : Demandes de crédit → les deux demandes de `mohamed` (canaux Angular et Telegram)
    → saisir un motif → Accepter ou Refuser. Une demande traitée ne peut plus être modifiée (HTTP 409).
 6. **Espace client** — reconnecté en `mohamed` : « Mes demandes » affiche la décision et le motif.
+
+### Tableau de bord conseiller (demandes de crédit)
+Connecté en `conseiller` : **Tableau de bord** → nombre de demandes en attente, acceptées, refusées,
+délai moyen entre le dépôt et la décision, répartition par canal (Angular / Telegram), filtre sur la période de dépôt.
+Après avoir traité la demande Telegram, le tableau de bord se met à jour.
+
+### Opérations en temps réel (Kafka + Kafka Streams)
+1. Connecté en `conseiller` : **Opérations temps réel** (le badge « Kafka Streams connecté » s'affiche).
+2. Dans un autre onglet : **Accounts** → bouton **Opérations** sur un compte → enregistrer un débit ou un crédit.
+   ebank-service publie l'événement dans `bank-operations`, analytics-service le traite avec Kafka Streams
+   et le tableau de bord se met à jour automatiquement (SSE, chaque seconde).
+3. Ou bouton **Simuler des opérations** : une opération aléatoire toutes les 2 s.
+La période d'analyse (fenêtre Kafka Streams) est de 60 s : `analytics.window-seconds` dans analytics-service.
+
+### Relevés mensuels (Spring Batch)
+1. Connecté en `conseiller` : **Relevés** → choisir un mois passé (les données fictives couvrent les 3 derniers mois)
+   → **Lancer le job pour ce mois**. Lecture des comptes et opérations du mois (ebank-service via OpenFeign),
+   traitement (soldes d'ouverture et de clôture, totaux), écriture (un relevé par compte et par mois).
+2. Relancer le job pour le même mois : le nombre de relevés ne change pas (mise à jour, pas de doublon ; contrainte unique en base).
+3. Connecté en `mohamed` : **Mes relevés** → voir le détail et vérifier les montants, télécharger le CSV.
+   Un client ne voit que ses propres relevés (403 sinon).
+Le job est aussi planifié automatiquement le 1er de chaque mois à 02:00 pour le mois écoulé (`statements.schedule.cron`).
+
+### Extension : suivi des demandes via Telegram
+Le client lié suit ses demandes depuis Telegram, de deux façons :
+- commande **`/demandes`** : liste immédiate (sans LLM) avec la référence, le montant, la durée, le statut,
+  la date de décision et le motif ;
+- en langage naturel : « où en est ma demande ? », « statut de CR-20261227-ABC123 » → outils MCP
+  `consulterMesDemandes` et `consulterStatutDemande` de credit-service.
+
+Sécurité : le `chatId` est injecté par le code Java (`TelegramToolGuard`), donc un client ne voit que **ses** demandes.
+Sur Telegram, l'agent n'a accès qu'aux 4 outils crédit : les outils « tous les comptes » / « tous les clients »
+(ebank-service, customer-service) ne sont proposés qu'au chatbot conseiller.
+Démo : le conseiller accepte une demande dans Angular → le client envoie `/demandes` → statut « Acceptée » avec le motif.
+
+### Configuration centralisée (config-service)
+config-service (port 8888, `@EnableConfigServer`) sert les fichiers de `config-service/src/main/resources/config-repo` :
+`application.properties` (commun à tous) et un fichier par service (`statement-service.properties`, ...).
+Chaque service le lit au démarrage avec `spring.config.import=optional:configserver:http://localhost:8888`
+(`optional` : le service démarre aussi si config-service est arrêté, avec ses propriétés locales).
+Vérifier : http://localhost:8888/statement-service/default
 
 ### Contrôles d'accès côté serveur (PowerShell)
 
@@ -123,8 +170,8 @@ Invoke-RestMethod "http://localhost:9999/CREDIT-SERVICE/credit-requests/me"
 | POST | `/telegram/link-code` | CLIENT | Code de liaison (10 min, usage unique) |
 | GET / DELETE | `/telegram/link` | CLIENT | Statut / suppression de la liaison |
 
-Outils MCP (appelés par ebank-bot uniquement) : `verifierCompteTelegram`, `deposerDemandeCredit`.
+Outils MCP (appelés par ebank-bot uniquement) : `verifierCompteTelegram`, `deposerDemandeCredit`, `consulterMesDemandes`, `consulterStatutDemande`.
 
 ## À venir
 
-Tableau de bord conseiller (indicateurs, délai moyen), opérations bancaires + Kafka Streams, extension, schéma d'architecture.
+Schéma d'architecture.

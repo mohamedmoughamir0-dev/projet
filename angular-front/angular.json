@@ -3,7 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "ef83a123-e715-49c0-9b42-dbd7cdb5b393"
+    "analytics": "d5be1b34-2720-45b2-a62c-d492154c562e"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -55,6 +55,9 @@
             ],
             "scripts": [
               "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"
+            ],
+            "allowedCommonJsDependencies": [
+              "smoothie"
             ]
           },
           "configurations": {

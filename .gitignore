@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets (tokens Telegram/Discord, cle OpenAI) ###
+secrets.properties
+
+### Angular ###
+node_modules/
+.angular/

@@ -1,54 +1,60 @@
-<nav class="navbar navbar-expand-lg bg-body-tertiary">
-  <div class="container-fluid">
-    <a class="navbar-brand" routerLink="/">Navbar</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-        </li>
-        @if (isClient) {
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              Crédit
-            </a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" routerLink="/credits/new">Nouvelle demande</a></li>
-              <li><a class="dropdown-item" routerLink="/credits/mine">Mes demandes</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" routerLink="/telegram">Lier Telegram</a></li>
-            </ul>
-          </li>
-        }
-        @if (isAdvisor) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/advisor/requests" routerLinkActive="active">Demandes de crédit</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/accounts" routerLinkActive="active">Accounts</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/customers" routerLinkActive="active">Customers</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/bot" routerLinkActive="active">Bot</a>
-          </li>
-        }
-      </ul>
-      <span class="navbar-text me-3">
-        <i class="bi bi-person-circle"></i> {{ username }}
-        <span class="badge text-bg-secondary ms-1">{{ isAdvisor ? 'CONSEILLER' : isClient ? 'CLIENT' : '' }}</span>
-      </span>
-      <button class="btn btn-outline-danger btn-sm" (click)="logout()">
-        <i class="bi bi-box-arrow-right"></i> Déconnexion
-      </button>
-    </div>
-  </div>
-</nav>
+<div class="eb-shell">
+  <aside class="eb-sidebar" [class.open]="menuOpen()">
+    <a class="eb-brand" routerLink="/" (click)="closeMenu()">
+      <div class="eb-brand-logo"><i class="bi bi-bank2"></i></div>
+      <div class="eb-brand-name">E-<span>Bank</span></div>
+    </a>
 
-<div class="p-3">
-  <router-outlet></router-outlet>
+    <nav (click)="closeMenu()">
+      <a class="eb-nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <i class="bi bi-house-door"></i> Accueil
+      </a>
+
+      @if (isClient) {
+        <div class="eb-nav-section">Mon espace</div>
+        <a class="eb-nav-link" routerLink="/credits/new" routerLinkActive="active"><i class="bi bi-plus-circle"></i> Demander un crédit</a>
+        <a class="eb-nav-link" routerLink="/credits/mine" routerLinkActive="active"><i class="bi bi-folder2-open"></i> Mes demandes</a>
+        <a class="eb-nav-link" routerLink="/statements" routerLinkActive="active"><i class="bi bi-file-earmark-text"></i> Mes relevés</a>
+        <a class="eb-nav-link" routerLink="/telegram" routerLinkActive="active"><i class="bi bi-telegram"></i> Lier Telegram</a>
+      }
+
+      @if (isAdvisor) {
+        <div class="eb-nav-section">Pilotage</div>
+        <a class="eb-nav-link" routerLink="/advisor/dashboard" routerLinkActive="active"><i class="bi bi-speedometer2"></i> Tableau de bord</a>
+        <a class="eb-nav-link" routerLink="/advisor/operations" routerLinkActive="active"><i class="bi bi-activity"></i> Opérations temps réel</a>
+
+        <div class="eb-nav-section">Gestion</div>
+        <a class="eb-nav-link" routerLink="/advisor/requests" routerLinkActive="active"><i class="bi bi-list-check"></i> Demandes de crédit</a>
+        <a class="eb-nav-link" routerLink="/advisor/statements" routerLinkActive="active"><i class="bi bi-journal-text"></i> Relevés mensuels</a>
+        <a class="eb-nav-link" routerLink="/accounts" routerLinkActive="active"><i class="bi bi-wallet2"></i> Comptes</a>
+        <a class="eb-nav-link" routerLink="/customers" routerLinkActive="active"><i class="bi bi-people"></i> Clients</a>
+
+        <div class="eb-nav-section">Outils</div>
+        <a class="eb-nav-link" routerLink="/bot" routerLinkActive="active"><i class="bi bi-robot"></i> Assistant IA</a>
+      }
+    </nav>
+
+    <div class="eb-user">
+      <div class="eb-avatar">{{ username.charAt(0) }}</div>
+      <div>
+        <div class="eb-user-name">{{ username }}</div>
+        <div class="eb-user-role">{{ isAdvisor ? 'CONSEILLER' : isClient ? 'CLIENT' : '' }}</div>
+      </div>
+      <button class="eb-logout" (click)="logout()" title="Déconnexion"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </aside>
+
+  <div class="eb-backdrop" [class.open]="menuOpen()" (click)="closeMenu()"></div>
+
+  <div class="eb-main">
+    <header class="eb-topbar">
+      <button class="eb-menu-btn" (click)="menuOpen.set(true)" aria-label="Menu"><i class="bi bi-list fs-5"></i></button>
+      <div class="eb-topbar-title">{{ pageTitle() }}</div>
+      <div class="ms-auto eb-topbar-date"><i class="bi bi-calendar3 me-1"></i>{{ today }}</div>
+    </header>
+
+    <main class="eb-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
 </div>

@@ -6,6 +6,7 @@ import com.example.creditservice.entities.CreditStatus;
 import com.example.creditservice.security.JwtClaims;
 import com.example.creditservice.service.ApiException;
 import com.example.creditservice.service.CreditRequestService;
+import com.example.creditservice.service.DashboardService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,9 +28,20 @@ public class CreditRequestController {
     }
 
     private final CreditRequestService service;
+    private final DashboardService dashboardService;
 
-    public CreditRequestController(CreditRequestService service) {
+    public CreditRequestController(CreditRequestService service, DashboardService dashboardService) {
         this.service = service;
+        this.dashboardService = dashboardService;
+    }
+
+    /** Tableau de bord conseiller : compteurs par statut, délai moyen de décision, filtre sur la période de dépôt. */
+    @GetMapping("/stats")
+    @PreAuthorize("hasRole('CONSEILLER')")
+    public DashboardService.DashboardStats stats(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return dashboardService.stats(from, to);
     }
 
     /** Dépôt depuis Angular : l'identité vient du token, jamais du corps de la requête. */

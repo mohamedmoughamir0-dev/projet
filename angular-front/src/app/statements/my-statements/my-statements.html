@@ -1,0 +1,64 @@
+<div class="card">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-file-earmark-text"></i> Mes relevés de compte
+    @if (loadingService.isLoading()) { <div class="spinner-border spinner-border-sm text-primary" role="status"></div> }
+  </div>
+  <div class="card-body">
+    @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Mois</th><th>Compte</th><th>Solde d'ouverture</th><th>Débits</th><th>Crédits</th><th>Solde de clôture</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (s of statements(); track s.id) {
+          <tr [class.table-primary]="details()?.statement?.id === s.id">
+            <td>{{ s.month }}</td>
+            <td><code>{{ s.accountId.substring(0, 8) }}…</code></td>
+            <td>{{ s.openingBalance | number: '1.2-2' }}</td>
+            <td class="text-danger">{{ s.totalDebit | number: '1.2-2' }}</td>
+            <td class="text-success">{{ s.totalCredit | number: '1.2-2' }}</td>
+            <td><strong>{{ s.closingBalance | number: '1.2-2' }}</strong></td>
+            <td class="text-nowrap">
+              <button class="btn btn-sm btn-outline-primary me-1" (click)="open(s)">Voir</button>
+              <button class="btn btn-sm btn-outline-secondary" (click)="statementService.download(s)"><i class="bi bi-download"></i> CSV</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-muted">Aucun relevé pour le moment (ils sont générés chaque mois).</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (details(); as d) {
+  <div class="card mt-3">
+    <div class="card-header">
+      Relevé {{ d.statement.month }} — compte <code>{{ d.statement.accountId }}</code>
+      <span class="text-muted ms-2">({{ d.statement.operationsCount }} opérations)</span>
+    </div>
+    <div class="card-body">
+      <table class="table table-sm">
+        <thead><tr><th>Date</th><th>Libellé</th><th>Débit</th><th>Crédit</th><th>Solde</th></tr></thead>
+        <tbody>
+          <tr class="table-light"><td colspan="4"><em>Solde d'ouverture</em></td><td>{{ d.statement.openingBalance | number: '1.2-2' }}</td></tr>
+          @for (l of d.lines; track l.id) {
+            <tr>
+              <td>{{ l.operationDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ l.description }}</td>
+              <td class="text-danger">{{ l.type === 'DEBIT' ? (l.amount | number: '1.2-2') : '' }}</td>
+              <td class="text-success">{{ l.type === 'CREDIT' ? (l.amount | number: '1.2-2') : '' }}</td>
+              <td>{{ l.balanceAfter | number: '1.2-2' }}</td>
+            </tr>
+          }
+          <tr class="table-light fw-semibold">
+            <td colspan="2">Totaux / solde de clôture</td>
+            <td class="text-danger">{{ d.statement.totalDebit | number: '1.2-2' }}</td>
+            <td class="text-success">{{ d.statement.totalCredit | number: '1.2-2' }}</td>
+            <td>{{ d.statement.closingBalance | number: '1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

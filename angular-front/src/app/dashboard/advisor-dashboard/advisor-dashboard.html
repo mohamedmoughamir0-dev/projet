@@ -1,0 +1,76 @@
+<div class="page-header">
+  <h4><span class="page-icon"><i class="bi bi-speedometer2"></i></span> Demandes de crédit</h4>
+  @if (loadingService.isLoading()) {
+    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+  }
+</div>
+
+<div class="card mb-4"><div class="card-body"><div class="row g-2 align-items-end">
+  <div class="col-auto">
+    <label class="form-label" for="from">Déposées du</label>
+    <input id="from" type="date" class="form-control" [(ngModel)]="from">
+  </div>
+  <div class="col-auto">
+    <label class="form-label" for="to">au</label>
+    <input id="to" type="date" class="form-control" [(ngModel)]="to">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-primary me-2" (click)="load()"><i class="bi bi-funnel"></i> Filtrer</button>
+    <button class="btn btn-outline-secondary" (click)="reset()">Toute la période</button>
+  </div>
+</div></div></div>
+
+@if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+
+@if (stats(); as s) {
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card stat-amber h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+        <div><div class="stat-label">En attente</div><div class="stat-value">{{ s.pending }}</div></div>
+      </div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card stat-green h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+        <div><div class="stat-label">Acceptées</div><div class="stat-value">{{ s.accepted }}</div></div>
+      </div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card stat-red h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-x-circle"></i></div>
+        <div><div class="stat-label">Refusées</div><div class="stat-value">{{ s.refused }}</div></div>
+      </div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card stat-card stat-blue h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-stopwatch"></i></div>
+        <div><div class="stat-label">Délai moyen dépôt → décision</div><div class="stat-value">{{ formatDuration(s.averageDecisionSeconds) }}</div></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between mb-2"><strong>Répartition</strong><span class="text-muted">{{ s.total }} demande(s)</span></div>
+      <div class="progress" style="height: 14px">
+        <div class="progress-bar bg-warning" [style.width.%]="percent(s.pending, s.total)">{{ s.pending || '' }}</div>
+        <div class="progress-bar bg-success" [style.width.%]="percent(s.accepted, s.total)">{{ s.accepted || '' }}</div>
+        <div class="progress-bar bg-danger" [style.width.%]="percent(s.refused, s.total)">{{ s.refused || '' }}</div>
+      </div>
+      <div class="mt-3">
+        <div class="d-flex flex-wrap gap-3 small mb-3">
+          <span><i class="bi bi-circle-fill text-warning"></i> En attente</span>
+          <span><i class="bi bi-circle-fill text-success"></i> Acceptées</span>
+          <span><i class="bi bi-circle-fill text-danger"></i> Refusées</span>
+        </div>
+        <strong>Par canal</strong>
+        <div class="d-flex gap-2 mt-2">
+          <span class="badge text-bg-light border"><i class="bi bi-window"></i> Angular : {{ s.byChannel.ANGULAR }}</span>
+          <span class="badge text-bg-primary"><i class="bi bi-telegram"></i> Telegram : {{ s.byChannel.TELEGRAM }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="btn btn-primary" routerLink="/advisor/requests"><i class="bi bi-list-check"></i> Traiter les demandes</a>
+}

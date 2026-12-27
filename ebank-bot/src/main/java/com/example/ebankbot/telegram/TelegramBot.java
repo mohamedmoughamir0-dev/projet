@@ -94,8 +94,14 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
         if (query == null) return false;
         String trimmed = query.trim();
         if (trimmed.startsWith("/start")) {
-            send(chatId, "Bonjour ! Je suis l'assistant E-Bank. Pour déposer une demande de crédit, liez d'abord "
-                    + "votre compte : connectez-vous à E-Bank, menu Telegram, générez un code puis envoyez /lier CODE.");
+            send(chatId, "Bonjour ! Je suis l'assistant E-Bank.\n"
+                    + "• Liez d'abord votre compte : connectez-vous à E-Bank, menu Telegram, générez un code puis envoyez /lier CODE.\n"
+                    + "• Déposez une demande : « je veux un crédit de 80000 DH sur 48 mois ».\n"
+                    + "• Suivez vos demandes : /demandes, ou « où en est ma demande CR-... ? »");
+            return true;
+        }
+        if (trimmed.toLowerCase().startsWith("/demandes")) {
+            send(chatId, creditServiceClient.myRequests(chatId));
             return true;
         }
         if (trimmed.toLowerCase().startsWith("/lier")) {
@@ -135,7 +141,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
             Map<String, Object> toolContext = Map.of(
                     TelegramToolGuard.CHAT_ID, chatId,
                     TelegramToolGuard.USER_MESSAGE, query);
-            String response = aiAgent.chat(query, mediaList, "telegram-" + chatId, toolContext);
+            String response = aiAgent.chatTelegram(query, mediaList, "telegram-" + chatId, toolContext);
             if (response == null || response.isBlank()) response = "JE NE SAIS PAS";
             send(chatId, response);
         } catch (Exception e) {

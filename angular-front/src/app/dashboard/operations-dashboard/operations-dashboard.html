@@ -1,0 +1,72 @@
+<div class="page-header">
+  <h4><span class="page-icon"><i class="bi bi-activity"></i></span> Opérations bancaires</h4>
+  @if (connected()) {
+    <span class="badge text-bg-success"><i class="bi bi-broadcast"></i> Kafka Streams connecté</span>
+  } @else {
+    <span class="badge text-bg-secondary">Déconnecté</span>
+  }
+  <div class="ms-auto">
+    <button class="btn" [class.btn-outline-danger]="simulationRunning()" [class.btn-outline-success]="!simulationRunning()"
+            (click)="toggleSimulation()">
+      <i class="bi" [class.bi-stop-circle]="simulationRunning()" [class.bi-play-circle]="!simulationRunning()"></i>
+      {{ simulationRunning() ? 'Arrêter la simulation' : 'Simuler des opérations' }}
+    </button>
+    <button class="btn btn-outline-secondary ms-2" (click)="connect()"><i class="bi bi-arrow-clockwise"></i></button>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-warning py-2">{{ error() }}</div> }
+
+@if (snapshot(); as s) {
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card stat-card stat-blue h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-arrow-left-right"></i></div>
+        <div><div class="stat-label">Opérations ({{ s.windowSeconds }} dernières s)</div><div class="stat-value">{{ s.totalOperations }}</div></div>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card stat-card stat-red h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-arrow-up-right"></i></div>
+        <div><div class="stat-label">Total des débits</div><div class="stat-value">{{ s.totalDebit | number: '1.2-2' }} DH</div></div>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card stat-card stat-green h-100"><div class="card-body">
+        <div class="stat-icon"><i class="bi bi-arrow-down-left"></i></div>
+        <div><div class="stat-label">Total des crédits</div><div class="stat-value">{{ s.totalCredit | number: '1.2-2' }} DH</div></div>
+      </div></div>
+    </div>
+  </div>
+}
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center">Flux des montants<small class="ms-auto fw-normal"><span class="text-danger">■ débits</span> · <span class="text-success">■ crédits</span></small></div>
+  <div class="card-body">
+    <canvas #chart width="1000" height="220" style="width: 100%"></canvas>
+    <small class="text-muted">Période glissante, mise à jour chaque seconde</small>
+  </div>
+</div>
+
+@if (snapshot(); as s) {
+  <div class="card">
+    <div class="card-header">Par compte (période en cours) — mis à jour à {{ s.timestamp | date: 'HH:mm:ss' }}</div>
+    <div class="card-body">
+      <table class="table table-hover">
+        <thead><tr><th>Compte</th><th>Opérations</th><th>Débits</th><th>Crédits</th></tr></thead>
+        <tbody>
+          @for (a of s.accounts; track a.accountId) {
+            <tr>
+              <td><code>{{ a.accountId }}</code></td>
+              <td>{{ a.operations }}</td>
+              <td class="text-danger">{{ a.totalDebit | number: '1.2-2' }}</td>
+              <td class="text-success">{{ a.totalCredit | number: '1.2-2' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="text-muted">Aucune opération sur la période. Enregistrez une opération ou lancez la simulation.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
